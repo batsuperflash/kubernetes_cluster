@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: my-app-svc-rolling
+  labels:
+    app: my-app-rolling
+  annotations:
+    sage/group: "ab1_tarabrina"  
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "9101"
+    prometheus.io/path: "/metrics"
+spec:
+  selector:
+    app: my-app-rolling
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+      
+    - name: metrics
+      port: 9101
+      targetPort: 9101

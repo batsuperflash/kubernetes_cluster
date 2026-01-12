@@ -1,0 +1,19 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sticky-app
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: sticky-app
+  template:
+    metadata:
+      labels:
+        app: sticky-app
+    spec:
+      containers:
+        - name: sticky-app
+          image: containersol/k8s-deployment-strategies
+          ports:
+            - containerPort: 8080

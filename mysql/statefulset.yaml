@@ -1,0 +1,86 @@
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mysql
+spec:
+  selector:
+    matchLabels:
+      app: mysql
+      app.kubernetes.io/name: mysql
+  serviceName: mysql
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: mysql
+        app.kubernetes.io/name: mysql
+      annotations:  
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9104" 
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.3.0
+          envFrom:
+            - secretRef:
+                name: mysql
+          ports:
+            - name: mysql
+              containerPort: 3306
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/mysql
+              subPath: mysql
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+          livenessProbe:
+            tcpSocket:
+              port: 3306
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+          readinessProbe:
+            tcpSocket:
+              port: 3306
+            initialDelaySeconds: 5
+            periodSeconds: 2
+            timeoutSeconds: 1
+
+        - name: mysql-exporter
+          image: prom/mysqld-exporter:latest
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              # Создаем .my.cnf файл в /tmp/ директории
+              cat > /tmp/.my.cnf << 'EOF'
+              [client]
+              user=exporter
+              password=exportersecret123
+              host=127.0.0.1
+              port=3306
+              EOF
+              
+              # Запускаем экспортер, явно указывая путь к конфигу
+              /bin/mysqld_exporter --web.listen-address=0.0.0.0:9104 --config.my-cnf=/tmp/.my.cnf
+
+          ports:
+            - name: metrics
+              containerPort: 9104  # ← Тот же порт что в service
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+
+
+  volumeClaimTemplates:
+  - metadata:
+      name: data
+    spec:
+      accessModes: ["ReadWriteOnce"]
+      resources:
+        requests:
+          storage: 1Gi

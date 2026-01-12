@@ -1,0 +1,9 @@
+{
+  "workbench.colorCustomizations": {
+    "editorWarning.foreground": "#f3f3f3da",
+    "list.warningForeground": "#f3f3f3da",
+  },
+  "problems.decorations.enabled": true,
+  "eslint.enable": true,
+  "python.linting.enabled": true
+}

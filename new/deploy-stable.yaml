@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: my-app-stable
+  labels:
+    app: my-app
+    version: stable
+spec:
+  replicas: 4
+  selector:
+    matchLabels:
+      app: my-app
+      version: stable
+  template:
+    metadata:
+      labels:
+        app: my-app
+        version: stable
+      annotations: #apply 
+        sage/group: "ab1_tarabrina"  
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9101"
+        prometheus.io/path: "/metrics"
+
+    spec:
+      containers:
+        - name: app
+          image: containersol/k8s-deployment-strategies
+          env:
+            - name: VERSION
+              value: "v1.0.0"
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: metrics
+              containerPort: 9101
+            - name: probe 
+              containerPort: 8086
+
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: probe
+            initialDelaySeconds: 15
+            periodSeconds: 5
+
+          livenessProbe:
+            httpGet:
+              path: /live
+              port: probe
+

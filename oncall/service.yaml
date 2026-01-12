@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: oncall
+  annotations:
+    prometheus.io/scrape: "true"    # Prometheus, забирай метрики с этого Service
+    prometheus.io/port: "9090"      # Ищи метрики на порту 9090(targetPort) ВНУТРИ Pod
+    prometheus.io/path: "/metrics"  # По пути /metrics
+spec:
+  sessionAffinity: None
+  type: ClusterIP # Только внутри кластера (Service получает виртуальный I)
+  selector:
+    app.kubernetes.io/name: oncall
+  ports:
+    - name: web
+      protocol: TCP
+      port: 8080
+      targetPort: 8080
+    
+    - name: metrics
+      protocol: TCP
+      port: 9090        # Извне обращаются к :9090
+      targetPort: 9090  # → попадают на :9090 в контейнере
+

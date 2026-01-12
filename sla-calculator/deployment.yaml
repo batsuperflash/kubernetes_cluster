@@ -1,0 +1,79 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sla-calculator
+  namespace: st-ab1-tarabrina
+  labels:
+    app: sla-calculator
+    service: oncall
+    team: platform
+    environment: production
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sla-calculator
+  template:
+    metadata:
+      labels:
+        app: sla-calculator
+        service: oncall
+        team: platform
+        environment: production
+        component: sla-calculator
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+      - name: sla-calculator
+        image: batsuperflash24/sla-calculator:latest
+        ports:
+        - containerPort: 8080
+        env:
+        - name: SAGE_URL
+          value: "https://sage.sre-ab.ru/mage/api"  # реальный URL to do: apply
+        - name: SAGE_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: sage-token
+              key: token
+        - name: SCRAPE_INTERVAL
+          value: "300"
+        - name: METRICS_PORT
+          value: "8080"
+        - name: LOG_LEVEL
+          value: "INFO"
+        - name: MYSQL_HOST
+          value: "mysql"
+        - name: MYSQL_PORT
+          value: "3306"
+        - name: MYSQL_USER
+          value: "root"
+        - name: MYSQL_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: mysql
+              key: MYSQL_ROOT_PASSWORD  # ← Ключ из существующего Secret apply done
+        - name: MYSQL_DB_NAME
+          value: "sla_metrics"
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "200m"
+        livenessProbe:
+          httpGet:
+            path: /metrics
+            port: 8080
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /metrics
+            port: 8080
+          initialDelaySeconds: 5
+          periodSeconds: 5

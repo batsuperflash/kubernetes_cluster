@@ -1,0 +1,99 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: oncall
+  labels:
+    app.kubernetes.io/name: oncall
+    app.kubernetes.io/component: web
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: oncall
+      app.kubernetes.io/component: web
+  template:
+    metadata:
+      annotations:
+        sage/group: "ab1_tarabrina"
+        prometheus.io/scrape: "true"   
+        prometheus.io/port: "9090"     
+        prometheus.io/path: "/metrics"
+      labels:
+        app.kubernetes.io/name: oncall
+        app.kubernetes.io/component: web
+        service: oncall  #
+        team: platform  #
+        environment: production #
+    spec:
+      containers:
+        - name: oncall
+          image: knucksie/sre-ab-oncall:0.3 
+          env:
+            - name: DOCKER_DB_BOOTSTRAP
+              value: "1"   
+            - name: PYTHONUNBUFFERED
+              value: "1"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+            - containerPort: 9090 
+          livenessProbe:
+            httpGet:
+              path: /healthcheck
+              port: 8080
+            failureThreshold: 1
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /healthcheck
+              port: 8080
+            failureThreshold: 1
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          startupProbe:
+            httpGet:
+              path: /healthcheck
+              port: 8080
+            failureThreshold: 30
+            initialDelaySeconds: 60
+            periodSeconds: 10
+          volumeMounts:
+            - name: oncall-config
+              mountPath: /home/oncall/config/config.yaml
+              subPath: oncall.conf
+              readOnly: true
+            - name: nginx-logs
+              mountPath: /home/oncall/var/log/nginx
+            - name: uwsgi-logs
+              mountPath: /home/oncall/var/log/uwsgi
+
+        - name: vector-sidecar
+          image: timberio/vector:0.34.1-alpine
+          args: ["-c", "/etc/vector/vector.toml"]
+          volumeMounts:
+            - name: vector-config
+              mountPath: "/etc/vector/vector.toml"
+              subPath: vector.toml
+            - name: nginx-logs
+              mountPath: /home/oncall/var/log/nginx
+            - name: uwsgi-logs
+              mountPath: /home/oncall/var/log/uwsgi
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+
+      volumes:
+        - name: oncall-config
+          configMap:
+            name: oncall
+        - name: vector-config
+          configMap:
+            name: vector-sidecar-config
+        - name: nginx-logs 
+          emptyDir: {}
+        - name: uwsgi-logs
+          emptyDir: {}
+       
+ 

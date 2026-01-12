@@ -1,0 +1,27 @@
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql
+  labels:
+    app: mysql
+    app.kubernetes.io/name: mysql
+  annotations:  
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "9104"
+    prometheus.io/path: "/metrics"
+spec:
+  ports:
+    - name: mysql
+      port: 3306
+      targetPort: 3306 ### to do: apply!!!!! done
+    - name: metrics  
+      port: 9104
+      targetPort: 9104  # тот же порт, что и в аннотации
+  clusterIP: None
+  selector:
+    app: mysql
+
+
+
+

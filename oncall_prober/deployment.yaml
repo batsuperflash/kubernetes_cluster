@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: oncall-prober
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: oncall-prober
+      service: oncall
+  template:
+    metadata:
+      labels:
+        app: oncall-prober
+        
+        service: oncall
+        team: platform
+        environment: production
+        component: prober  # ← отличающийся лейбл для идентификации
+        
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9081"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        - name: prober
+          image: batsuperflash24/oncall-prober:prometheus
+          ports:
+            - containerPort: 9081
+          env:
+            - name: ONCALL_API_URL                 
+              value: "http://oncall:8080/api/v0"      
+            - name: SCRAPE_INTERVAL                    
+              value: "30"
+            - name: LOG_LEVEL                      
+              value: "INFO"
+            - name: METRICS_PORT                   
+              value: "9081"
+          resources:
+            requests:
+              cpu: "10m"
+              memory: "32Mi"
+            limits:
+              cpu: "100m"
+              memory: "128Mi"
